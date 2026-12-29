@@ -14,6 +14,20 @@ python -m unittest discover -s tests -v
 
 采集会核对六个标签的提交编号，保留各版本的上游许可文件，并拒绝覆盖已有样本。[样本字段与复核步骤](docs/inputs.md) 说明怎样从同一份数据独立开展历史分析和 AST 分析。
 
+## 运行与验收
+
+在仓库根目录打开终端。下面三条命令分别用于单模块开发、独立调试页面和合并后验收。每次选择一个新目录，避免覆盖原结果。
+
+```sh
+python -m evolution.run --sample data/flask.zip --out outputs/first
+python -m evolution.run --demo --out outputs/demo
+python -m evolution.run --sample data/flask.zip --require-all --out outputs/final
+```
+
+查看输出目录里的 `report.json`。常规模式会在 `missing` 中列出尚未接入的模块。两项分析和页面都可用时，打开同目录的 `index.html` 即可离线查看。演示模式使用虚构的小样本，允许页面单独运行。最终验收拒绝演示数据和缺失的模块。
+
+接口字段、开发步骤和校验范围见 [模块说明](docs/interfaces.md)。[演示数据](examples/demo.json) 只用于接口测试，不能作为 Flask 实验结果。
+
 ## 模块分工
 
 | 模块 | 负责人 | 独立交付 | 验证重点 |

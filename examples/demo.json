@@ -1,0 +1,38 @@
+{
+  "demo": true,
+  "project": "演示数据",
+  "tags": ["v1", "v2", "v3"],
+  "activity": {
+    "periods": [
+      {"start": "v1", "end": "v2", "commits": 6, "source": 3, "joint": 2},
+      {"start": "v2", "end": "v3", "commits": 4, "source": 2, "joint": 0}
+    ],
+    "pairs": [
+      {"left": "src/flask/alpha.py", "right": "src/flask/beta.py", "commits": 2}
+    ],
+    "hotspots": [
+      {"path": "src/flask/alpha.py", "commits": 4},
+      {"path": "src/flask/beta.py", "commits": 2},
+      {"path": "src/flask/removed.py", "commits": 1}
+    ]
+  },
+  "structure": {
+    "versions": [
+      {"tag": "v1", "functions": 2, "high": 0},
+      {"tag": "v2", "functions": 2, "high": 1},
+      {"tag": "v3", "functions": 2, "high": 1}
+    ],
+    "moves": [
+      {"start": "v1", "end": "v2", "from_path": "src/flask/removed.py", "from_name": "parse", "from_line": 2,
+       "to_path": "src/flask/beta.py", "to_name": "parse", "to_line": 3, "score": 2}
+    ],
+    "functions": [
+      {"tag": "v1", "path": "src/flask/alpha.py", "name": "App.run", "line": 5, "score": 3},
+      {"tag": "v1", "path": "src/flask/removed.py", "name": "parse", "line": 2, "score": 2},
+      {"tag": "v2", "path": "src/flask/alpha.py", "name": "App.run", "line": 8, "score": 10},
+      {"tag": "v2", "path": "src/flask/beta.py", "name": "parse", "line": 3, "score": 2},
+      {"tag": "v3", "path": "src/flask/alpha.py", "name": "App.run", "line": 8, "score": 6},
+      {"tag": "v3", "path": "src/flask/beta.py", "name": "parse", "line": 3, "score": 11}
+    ]
+  }
+}
