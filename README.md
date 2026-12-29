@@ -2,6 +2,18 @@
 
 经常改动的源码文件，是否也包含分支较多的函数？项目选取 [Flask](https://github.com/pallets/flask) 从 2.0.0 到 3.1.0 的六个发布版本，用 Git 追踪改动，用 Python AST 度量函数结构，再按源码路径关联两类结果。研究对象为 `src/flask/`，测试目录为 `tests/`。
 
+## 准备样本
+
+已有组内共享的 `flask.zip` 时，直接把它放在 `data/flask.zip`，无需解压。若要自行采集，在项目根目录执行以下命令。Windows 可把 `python` 换成 `py -3.12`。
+
+```sh
+git clone --bare https://github.com/pallets/flask.git data/flask.git
+python -m evolution.prepare --repo data/flask.git --out data/flask.zip
+python -m unittest discover -s tests -v
+```
+
+采集会核对六个标签的提交编号，保留各版本的上游许可文件，并拒绝覆盖已有样本。[样本字段与复核步骤](docs/inputs.md) 说明怎样从同一份数据独立开展历史分析和 AST 分析。
+
 ## 模块分工
 
 | 模块 | 负责人 | 独立交付 | 验证重点 |

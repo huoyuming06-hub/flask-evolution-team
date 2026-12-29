@@ -1,0 +1,15 @@
+# Keep the upstream repository, shared sample and generated reports local.
+/data/
+/outputs/
+*.zip
+*.sqlite3
+*.bundle
+*.pdf
+*.docx
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.DS_Store
