@@ -2,6 +2,7 @@ import json
 import unittest
 from html.parser import HTMLParser
 from pathlib import Path
+from unittest.mock import patch
 
 from evolution.viewer import render
 
@@ -61,3 +62,14 @@ class ViewerTests(unittest.TestCase):
     def test_empty_move_list_is_preserved(self):
         self.data["structure"]["moves"] = []
         self.assertEqual(json.loads(self.parse().payload)["structure"]["moves"], [])
+
+    def test_report_text_with_placeholder_literal_is_not_substituted(self):
+        self.data["project"] = "%%REPORT%%"
+        self.assertEqual(json.loads(self.parse().payload), self.data)
+
+    def test_template_marker_must_appear_once(self):
+        for template in ("<html></html>", "<script>%%REPORT%%%%REPORT%%</script>"):
+            with self.subTest(template=template):
+                with patch("pathlib.Path.read_text", return_value=template):
+                    with self.assertRaises(ValueError):
+                        render(self.data)
