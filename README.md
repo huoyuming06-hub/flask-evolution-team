@@ -4,22 +4,23 @@
 
 ## 快速运行
 
-使用 Python 3.11 或 3.12，所有分析和测试只依赖标准库。先在项目根目录准备数据。电子材料中的 `source` 已含 `data/flask.zip`，可跳过采集。单独从 GitHub 克隆本项目时，需要 Git 和完整的 Flask 历史。以下命令只在没有样本时执行。
+使用 Python 3.11 或 3.12，无须安装第三方 Python 包。离线分析只需 Python 和样本。完整测试还需要可在终端执行的 Git，因为采集测试会在临时目录中建立仓库、分支和标签。先在项目根目录准备数据。电子材料中的 `source` 已含 `data/flask.zip`，可跳过采集。单独从 GitHub 克隆本项目时，需要 Git 和完整的 Flask 历史。以下命令只在没有样本时执行。
 
 ```sh
 git clone --bare https://github.com/pallets/flask.git data/flask.git
 python -m evolution.prepare --repo data/flask.git --out data/flask.zip
 ```
 
-程序核对六个标签对应的提交号并保留上游许可文件。接下来执行以下命令，依次运行测试、生成离线结果和复核研究结论。
+程序核对六个标签对应的提交号并保留上游许可文件。接下来执行以下命令，依次运行测试、生成离线结果、比较归组方案并核对拆分个案。
 
 ```sh
 python -m unittest discover -s tests -v
 python -m evolution.run --sample data/flask.zip --require-all --out outputs/run1
 python recheck.py --sample data/flask.zip --report outputs/run1/report.json
+python register_case.py --sample data/flask.zip --report outputs/run1/report.json
 ```
 
-打开 `outputs/run1/index.html` 即可离线查询，结果数据保存在同目录下的 `report.json`。程序会拒绝覆盖已有输出。第二次运行时请同时修改后两条命令中的目录名。Windows 可将 `python` 换成 `py -3.12`。
+打开 `outputs/run1/index.html` 即可离线查询，结果数据保存在同目录下的 `report.json`。程序会拒绝覆盖已有输出。再次运行时请同时修改后三条命令中的目录名。Windows 可将 `python` 换成 `py -3.12`。
 
 ## 怎样复核结果
 
@@ -35,6 +36,12 @@ python recheck.py --sample data/flask.zip --report outputs/run1/report.json
 | `scenarios` | 不归并、归并一对、两对或三对 | 三对都归并，改用组内全部函数分值的中位数时为 −0.185688 |
 
 结果取决于文件拆分情况和函数统计方法。分支分值衡量选定的语法结构，无法单独用来判断缺陷概率。共同修改反映同一次提交的改动范围，不能据此推断函数调用关系。
+
+## 个案复核
+
+在 Flask 2.3.0 的 [blueprints.py 第 331 至 362 行](https://github.com/pallets/flask/blob/2.3.0/src/flask/blueprints.py#L331-L362)，Blueprint.register 的一个条件体包含九条直接子语句。在 3.0.0 的 [sansio/blueprints.py 第 331 至 407 行](https://github.com/pallets/flask/blob/3.0.0/src/flask/sansio/blueprints.py#L331-L407)，这个条件体改为调用 _merge_blueprint_funcs。
+
+脚本 `register_case.py` 只检查上述固定方法，核对外层判断、调用目标、九条语句的顺序和语法树，并与报告中的函数位置和分值逐项比对。运行后查看 JSON 中的 `line_pairs` 和 `equal_statements`。旧方法的分值为 28，新方法为 23，提取的方法为 6。扣除每个方法的 1 分基础分，拆分前后都包含 27 个决策。整函数的函数体已经变化，无法通过整函数匹配找到这次重构。
 
 ## 模块与合并记录
 
