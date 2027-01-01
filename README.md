@@ -2,47 +2,49 @@
 
 经常改动的源码文件，是否也包含分支较多的函数？项目选取 [Flask](https://github.com/pallets/flask) 从 2.0.0 到 3.1.0 的六个发布版本，用 Git 追踪改动，用 Python AST 度量函数结构，再按源码路径关联两类结果。研究对象为 `src/flask/`，测试目录为 `tests/`。
 
-## 准备样本
+## 快速运行
 
-已有组内共享的 `flask.zip` 时，直接把它放在 `data/flask.zip`，无需解压。若要自行采集，在项目根目录执行以下命令。Windows 可把 `python` 换成 `py -3.12`。
+使用 Python 3.11 或 3.12，所有分析和测试只依赖标准库。先在项目根目录准备数据。电子材料中的 `source` 已含 `data/flask.zip`，可跳过采集。单独从 GitHub 克隆本项目时，需要 Git 和完整的 Flask 历史。以下命令只在没有样本时执行。
 
 ```sh
 git clone --bare https://github.com/pallets/flask.git data/flask.git
 python -m evolution.prepare --repo data/flask.git --out data/flask.zip
-python -m unittest discover -s tests -v
 ```
 
-采集会核对六个标签的提交编号，保留各版本的上游许可文件，并拒绝覆盖已有样本。[样本字段与复核步骤](docs/inputs.md) 说明怎样从同一份数据独立开展历史分析和 AST 分析。
-
-## 运行与验收
-
-在仓库根目录打开终端。下面三条命令分别用于单模块开发、独立调试页面和合并后验收。每次选择一个新目录，避免覆盖原结果。
+程序核对六个标签对应的提交号并保留上游许可文件。接下来执行以下命令，依次运行测试、生成离线结果和复核研究结论。
 
 ```sh
-python -m evolution.run --sample data/flask.zip --out outputs/first
-python -m evolution.run --demo --out outputs/demo
-python -m evolution.run --sample data/flask.zip --require-all --out outputs/final
+python -m unittest discover -s tests -v
+python -m evolution.run --sample data/flask.zip --require-all --out outputs/run1
+python recheck.py --sample data/flask.zip --report outputs/run1/report.json
 ```
 
-查看输出目录里的 `report.json`。常规模式会在 `missing` 中列出尚未接入的模块。两项分析和页面都可用时，打开同目录的 `index.html` 即可离线查看。演示模式使用虚构的小样本，允许页面单独运行。最终验收拒绝演示数据和缺失的模块。
+打开 `outputs/run1/index.html` 即可离线查询，结果数据保存在同目录下的 `report.json`。程序会拒绝覆盖已有输出。第二次运行时请同时修改后两条命令中的目录名。Windows 可将 `python` 换成 `py -3.12`。
 
-接口字段、开发步骤和校验范围见 [模块说明](docs/interfaces.md)。[演示数据](examples/demo.json) 只用于接口测试，不能作为 Flask 实验结果。
+## 怎样复核结果
 
-## 模块分工
+固定样本有 654 条候选提交和 134 份源码快照。按末版可达性筛选后保留 652 条非合并提交，其中 267 条修改源码，82 条同时修改测试。六个版本共有 2,166 条有效函数记录和 87 条跨文件迁移候选。
 
-| 模块 | 负责人 | 独立交付 | 验证重点 |
-| --- | --- | --- | --- |
-| 数据与集成 | 组长 | 固定版本、导出离线样本、运行入口和接口检查 | 标签指向、样本完整性、模块缺失和错误处理 |
-| Git 历史 | A | `evolution/activity.py` 和对应测试 | 提交去重、区间划分、源码与测试同改、文件热点 |
-| AST 分析 | B | `evolution/structure.py` 和对应测试 | 函数定位、分支计分、嵌套定义与重载 |
-| 离线展示 | C | `evolution/viewer.py`、页面资源和对应测试 | 版本趋势、热点与函数联查、筛选和导出 |
+`recheck.py` 复用样本读取器，使用文件对应提交集合的交集核对共同修改次数，再用 `ast.walk` 核对函数名与位置。它读取报告中的函数分值和迁移候选，独立重算按路径的秩相关，并列出三对路径的全部八种归组方案。脚本的标准输出是 JSON。
 
-上表是开发任务。每位成员从主分支创建自己的分支，用自己的账号提交实现和测试。在合并请求中附运行方法、实际输出、一个边界案例和结论的局限，交由另一位成员复核。
+| 输出字段 | 观察单位 | 结果示例 |
+| --- | --- | --- |
+| `by_path` | 末版有有效函数的 20 个路径 | 改动次数与最高分的秩相关为 −0.067102 |
+| `migration_pairs` | 三对发生迁移的旧路径与新路径 | blueprints.py 的 43 次和 4 次改动中有 3 次重叠 |
+| `grouped` | 三对都归并后的 18 组 | 组内提交去重，改动次数与最高分的秩相关为 0.417896 |
+| `scenarios` | 不归并、归并一对、两对或三对 | 三对都归并，改用组内全部函数分值的中位数时为 −0.185688 |
 
-## 共同约定
+结果取决于文件拆分情况和函数统计方法。分支分值衡量选定的语法结构，无法单独用来判断缺陷概率。共同修改反映同一次提交的改动范围，不能据此推断函数调用关系。
 
-- 使用 Python 3.11 或 3.12 和标准库。只有重新采集样本时需要本地完整的 Flask Git 仓库。
-- 分析模块接收相同的离线样本，各自返回可序列化的结果。页面读取合并结果，离线打开即可查询。
-- 路径采用仓库相对路径，保留 `src/flask/` 前缀。版本顺序以样本清单为准。提交以完整 Git 对象编号去重。
-- 样本、上游仓库和运行结果留在本地。仓库只提交项目代码、测试、说明和小型演示数据。
-- 用 `python -m unittest discover -s tests -v` 运行已合入的测试。合并前先检查 `git diff --cached`，避免提交本地数据或个人信息。
+## 模块与合并记录
+
+| 模块 | 代码与文档 | 复核要点 |
+| --- | --- | --- |
+| 数据与集成 | [样本](docs/inputs.md)、[接口](docs/interfaces.md)、[补充分析](recheck.py) | 标签指向、样本完整性、模块缺失、并列秩、路径去重 |
+| Git 历史 | [分析方法](docs/history-analysis.md) · [PR #3](https://github.com/huoyuming06-hub/flask-evolution-team/pull/3) | 提交去重、区间划分、测试同改、文件热点 |
+| AST 分析 | [计分与匹配](docs/function-analysis.md) · [PR #2](https://github.com/huoyuming06-hub/flask-evolution-team/pull/2) | 函数定位、分支计分、作用域与迁移候选 |
+| 离线展示 | [页面复核](docs/viewer-checks.md) · [PR #1](https://github.com/huoyuming06-hub/flask-evolution-team/pull/1) | 版本趋势、热点与函数联查、筛选和导出 |
+
+用 `python -m evolution.run --demo --out outputs/demo` 可在没有样本时查看[演示数据](examples/demo.json)。演示数据只用于接口与页面调试。完整验收必须使用真实样本和 `--require-all`。
+
+仓库保留程序、测试、说明和小型演示数据。离线样本、上游仓库和运行结果保存在本地。
